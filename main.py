@@ -6,6 +6,7 @@ from state import State
 from player import Player
 from enemies import Enemies
 import scoreboard
+import shop
 
 """
 ЕЛИСЕЮ: Придумать название игры: УБВИЖ
@@ -58,11 +59,18 @@ class App:
                 #pyxel.screenshot()
                 pass
 
+            if pyxel.btnp(pyxel.KEY_B) and self.state.hp > 0 and not self.state.state:
+                self.state.shop_open = not self.state.shop_open
+
             if self.state.hp > 0:
-                if not self.state.state:
+                self.state.tick_coins()
+                if self.state.shop_open:
+                    shop.handle_input(self.state)
+                elif not self.state.state:
                     self.player.update()
                     self.enemies.update(self.state, self.player.points[self.player.point_index][0], self.player.points[self.player.point_index][1])
             else:
+                self.state.shop_open = False
                 self.state.screen = settings.SCREEN_SCORE
 
         elif self.state.screen == settings.SCREEN_SCORE:

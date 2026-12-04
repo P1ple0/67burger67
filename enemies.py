@@ -31,14 +31,17 @@ class Enemies:
     def update(self, state, point_x, point_y):
 
         # Босс
-        if state.level >= settings.BOSS_SHOWS_UP_AFTER_LEVEL and pyxel.frame_count - state.freeze_started > 300 and self.boss.hp > 0:
+        boss_active = state.level >= settings.BOSS_SHOWS_UP_AFTER_LEVEL and self.boss.hp > 0
+
+        if boss_active and pyxel.frame_count - state.freeze_started > 300:
             self.boss.update(state)
 
             # Добавляем босовских детенышей
             if pyxel.frame_count % settings.BOSS_BABY_SPAWN_DURATION == 0:
                 self.list.append(Enemy(xy=[self.boss.x+self.boss.w/2-16, self.boss.y+self.boss.h/2-16],
                                        uv=[48, 80],
-                                       speed=0.8))
+                                       speed=0.6,
+                                       baby=True))
 
         # Обычные враги
         for i, enemy in enumerate(self.list):
@@ -50,27 +53,27 @@ class Enemies:
             # Уничтожаем противника при соприкосновении с оружием
             if helpers.check_circle_collision(x1=point_x, y1=point_y, r1=self.player.orb_size, x2=enemy.x+ENEMY_W/2, y2=enemy.y+ENEMY_H/2, r2=ENEMY_W/2):
 
-                # Обновляем прогресс бар
+                # Обновляем прогресс бар и монеты
                 state.score += 1
                 state.score_total += 1
                 state.update_progress_bar()
+                coins = settings.COINS_PER_BABY if enemy.baby else settings.COINS_PER_ENEMY
+                state.add_coins(coins, enemy.x + ENEMY_W / 2, enemy.y + ENEMY_H / 2)
 
-                # Добавляем нового врага
-                self.list.append(Enemy())
-
-                # Перегенеряем старого врага
-                self.list[i] = Enemy()
-
-                if state.level < settings.BOSS_SHOWS_UP_AFTER_LEVEL:
-
+                if boss_active:
+                    enemy.state = ENEMY_STATE_KILLED
+                else:
                     # Добавляем нового врага
                     self.list.append(Enemy())
 
                     # Перегенеряем старого врага
                     self.list[i] = Enemy()
 
-                else:
-                    enemy.state = ENEMY_STATE_KILLED
+                    # Добавляем ещё одного врага
+                    self.list.append(Enemy())
+
+                    # Перегенеряем старого врага
+                    self.list[i] = Enemy()
 
             # Отнимаем жизни у игрока при столкновении с противником
             if helpers.check_circle_collision(x1=self.player.x+self.player.w/2, y1=self.player.y+self.player.h/2, r1=self.player.w/2, x2=enemy.x+ENEMY_W/2, y2=enemy.y+ENEMY_H/2, r2=ENEMY_W/2) and pyxel.frame_count % 20 == 0:
@@ -82,8 +85,9 @@ class Enemies:
 
 
 class Enemy:
-    def __init__(self, xy=None, uv=None, speed=None):
+    def __init__(self, xy=None, uv=None, speed=None, baby=False):
         self.state = ENEMY_STATE_ALIVE
+        self.baby = baby
 
         if speed:
             self.speed = speed

@@ -79,6 +79,8 @@ class Boss:
                 helpers.check_circle_collision(x1=self.player.points[self.player.point_index][0], y1=self.player.points[self.player.point_index][1], r1=self.player.orb_size, x2=self.x+32, y2=self.y+16, r2=16)]
                ):
             self.hp -= 1
+            if self.hp <= 0:
+                state.add_coins(settings.COINS_PER_BOSS, self.x + self.w / 2, self.y + self.h / 2)
 
         # Отнимаем жизни у игрока при столкновении с противником
         if pyxel.frame_count % 20 == 0 and\
